@@ -1,0 +1,411 @@
+{
+  "entities": {
+    "AdminDoc": {
+      "title": "AdminDoc",
+      "description": "Trusted teacher/admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile for guru or siswa.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "kelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "siswa"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "kelas", "role", "createdAt", "updatedAt"]
+    },
+    "CurriculumMetadata": {
+      "title": "CurriculumMetadata",
+      "description": "Single bundled summary document (metadata/curriculum) storing all sociology chapter summaries for 1-read bootstrapping.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "semester": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "chapterIds": {
+          "type": "array",
+          "description": "Bounded list of chapter IDs (max 20)."
+        },
+        "chapterSummaries": {
+          "type": "array",
+          "description": "Bounded list of chapter summary objects (max 20)."
+        },
+        "version": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "semester", "chapterIds", "chapterSummaries", "version", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "ChapterBundle": {
+      "title": "ChapterBundle",
+      "description": "Bundled chapter document containing markdown material, interactive sociology glossary, smart embed links, bundled quiz array, and assignment prompt.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["Sosiologi", "PKN"]
+        },
+        "gradeLevel": {
+          "type": "string",
+          "enum": ["Kelas 10", "Kelas 11", "Kelas 12", "TKA"]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "contentMarkdown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15000
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "externalLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "glossary": {
+          "type": "array",
+          "description": "Bounded list of glossary term objects (max 30)."
+        },
+        "quizQuestions": {
+          "type": "array",
+          "description": "Bundled list of multiple-choice questions for this chapter (max 25)."
+        },
+        "assignmentPrompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "title",
+        "subtitle",
+        "contentMarkdown",
+        "youtubeUrl",
+        "externalUrl",
+        "externalLabel",
+        "glossary",
+        "quizQuestions",
+        "assignmentPrompt",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseStudy": {
+      "title": "CaseStudy",
+      "description": "Sociological case study phenomenon posted by a teacher.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "newsUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "newsSource": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "responsesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "description",
+        "imageUrl",
+        "newsUrl",
+        "newsSource",
+        "authorId",
+        "responsesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseResponse": {
+      "title": "CaseResponse",
+      "description": "Student sociological perspective analysis on a case study, loaded in batches of 10.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorKelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "perspective": {
+          "type": "string",
+          "enum": ["Fungsionalisme", "Konflik", "Interaksionisme Simbolik"]
+        },
+        "analysisText": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "caseId",
+        "authorId",
+        "authorName",
+        "authorKelas",
+        "perspective",
+        "analysisText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Bundled student progress document tracking completed chapters, auto-graded quiz scores, and assignment submissions in 1 document per student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "studentKelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "completedChapterIds": {
+          "type": "array",
+          "description": "Bounded list of completed chapter IDs (max 20)."
+        },
+        "quizScores": {
+          "type": "object",
+          "description": "Map of chapterId to auto-graded quiz score (0-100)."
+        },
+        "assignments": {
+          "type": "object",
+          "description": "Map of chapterId to assignment submission payload."
+        },
+        "averageQuizScore": {
+          "type": "integer"
+        },
+        "completedCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "studentName",
+        "studentKelas",
+        "completedChapterIds",
+        "quizScores",
+        "assignments",
+        "averageQuizScore",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Trusted admin/teacher membership collection."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles."
+    },
+    "/metadata/{docId}": {
+      "schema": { "$ref": "#/entities/CurriculumMetadata" },
+      "description": "Single bundled curriculum metadata document (metadata/curriculum)."
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterBundle" },
+      "description": "Bundled chapter material, glossary, smart embeds, quiz questions array, and assignment prompt."
+    },
+    "/caseStudies/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseStudy" },
+      "description": "Sociological case study board topics."
+    },
+    "/caseStudies/{caseId}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/CaseResponse" },
+      "description": "Paginated student sociological perspective responses under a case study."
+    },
+    "/studentProgress/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProgress" },
+      "description": "Bundled student progress, auto-graded quiz scores, and assignment submissions."
+    }
+  }
+}

@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedTeacher() {
+      return isVerified() && request.auth.token.email == 'sahidin.lyf@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        isBootstrappedTeacher() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidAdminDoc(data, adminId) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdAt']) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == adminId &&
+        data.role == 'guru' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'kelas', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'kelas', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 50 &&
+        (data.role == 'siswa' || (data.role == 'guru' && isAdmin())) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCurriculumMetadata(data) {
+      return data.keys().hasAll(['title', 'semester', 'chapterIds', 'chapterSummaries', 'version', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'semester', 'chapterIds', 'chapterSummaries', 'version', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 60 &&
+        data.chapterIds is list && data.chapterIds.size() <= 20 &&
+        (data.chapterIds.size() == 0 || (data.chapterIds[0] is string && data.chapterIds[0].size() <= 128)) &&
+        data.chapterSummaries is list && data.chapterSummaries.size() <= 20 &&
+        (data.chapterSummaries.size() == 0 || data.chapterSummaries[0] is map) &&
+        data.version is int && data.version >= 1 &&
+        isValidId(data.updatedBy) && data.updatedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChapterBundle(data, chapterId) {
+      return data.keys().hasAll([
+          'id', 'subject', 'gradeLevel', 'number', 'title', 'subtitle', 'contentMarkdown',
+          'youtubeUrl', 'externalUrl', 'externalLabel', 'glossary',
+          'quizQuestions', 'assignmentPrompt', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'subject', 'gradeLevel', 'number', 'title', 'subtitle', 'contentMarkdown',
+          'youtubeUrl', 'externalUrl', 'externalLabel', 'glossary',
+          'quizQuestions', 'assignmentPrompt', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 && data.id == chapterId &&
+        (data.subject == 'Sosiologi' || data.subject == 'PKN') &&
+        (data.gradeLevel == 'Kelas 10' || data.gradeLevel == 'Kelas 11' || data.gradeLevel == 'Kelas 12' || data.gradeLevel == 'TKA') &&
+        data.number is int && data.number >= 1 && data.number <= 50 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 250 &&
+        data.contentMarkdown is string && data.contentMarkdown.size() >= 1 && data.contentMarkdown.size() <= 15000 &&
+        data.youtubeUrl is string && data.youtubeUrl.size() <= 300 &&
+        data.externalUrl is string && data.externalUrl.size() <= 500 &&
+        data.externalLabel is string && data.externalLabel.size() <= 120 &&
+        data.glossary is list && data.glossary.size() <= 30 &&
+        (data.glossary.size() == 0 || data.glossary[0] is map) &&
+        data.quizQuestions is list && data.quizQuestions.size() <= 25 &&
+        (data.quizQuestions.size() == 0 || data.quizQuestions[0] is map) &&
+        data.assignmentPrompt is string && data.assignmentPrompt.size() <= 2000 &&
+        isValidId(data.authorId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCaseStudy(data, caseId) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'description', 'imageUrl',
+          'newsUrl', 'newsSource', 'authorId', 'responsesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'description', 'imageUrl',
+          'newsUrl', 'newsSource', 'authorId', 'responsesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 && data.id == caseId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 5000 &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        data.newsUrl is string && data.newsUrl.size() <= 500 &&
+        data.newsSource is string && data.newsSource.size() <= 120 &&
+        isValidId(data.authorId) &&
+        data.responsesCount is int && data.responsesCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCaseResponse(data, caseId, responseId) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'authorId', 'authorName', 'authorKelas',
+          'perspective', 'analysisText', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'caseId', 'authorId', 'authorName', 'authorKelas',
+          'perspective', 'analysisText', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() <= 128 && data.id == responseId &&
+        data.caseId is string && data.caseId.size() <= 128 && data.caseId == caseId &&
+        data.authorId is string && data.authorId.size() <= 128 && data.authorId == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.authorKelas is string && data.authorKelas.size() >= 1 && data.authorKelas.size() <= 50 &&
+        (data.perspective == 'Fungsionalisme' || data.perspective == 'Konflik' || data.perspective == 'Interaksionisme Simbolik') &&
+        data.analysisText is string && data.analysisText.size() >= 10 && data.analysisText.size() <= 2500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProgress(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'studentName', 'studentKelas', 'completedChapterIds',
+          'quizScores', 'assignments', 'averageQuizScore', 'completedCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'studentName', 'studentKelas', 'completedChapterIds',
+          'quizScores', 'assignments', 'averageQuizScore', 'completedCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() <= 128 && data.userId == userId &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+        data.studentKelas is string && data.studentKelas.size() >= 1 && data.studentKelas.size() <= 50 &&
+        data.completedChapterIds is list && data.completedChapterIds.size() <= 20 &&
+        (data.completedChapterIds.size() == 0 || (data.completedChapterIds[0] is string && data.completedChapterIds[0].size() <= 128)) &&
+        data.quizScores is map && data.quizScores.size() <= 25 &&
+        data.assignments is map && data.assignments.size() <= 25 &&
+        data.averageQuizScore is int && data.averageQuizScore >= 0 && data.averageQuizScore <= 100 &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Admins Collection
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminDoc(incoming(), adminId) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 2. Users Collection (PII & Role Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerified() && isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'kelas', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. Metadata Collection (Bundled Curriculum Summary: metadata/curriculum)
+    match /metadata/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) &&
+        isValidCurriculumMetadata(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) &&
+        isValidCurriculumMetadata(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'semester', 'chapterIds', 'chapterSummaries', 'version', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // 4. Chapters Collection (Bundled Material + Glossary + Quiz Array + Assignment)
+    match /chapters/{chapterId} {
+      allow get: if isSignedIn() && isValidId(chapterId);
+      allow list: if isSignedIn() && existing().number >= 1;
+      allow create: if isAdmin() && isValidId(chapterId) &&
+        isValidChapterBundle(incoming(), chapterId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(chapterId) &&
+        isValidChapterBundle(incoming(), chapterId) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject', 'gradeLevel', 'number', 'title', 'subtitle', 'contentMarkdown',
+          'youtubeUrl', 'externalUrl', 'externalLabel', 'glossary',
+          'quizQuestions', 'assignmentPrompt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(chapterId);
+    }
+
+    // 5. Case Studies Collection (Pojok Studi Kasus)
+    match /caseStudies/{caseId} {
+      allow get: if isSignedIn() && isValidId(caseId);
+      allow list: if isSignedIn() && existing().responsesCount >= 0;
+      allow create: if isAdmin() && isValidId(caseId) &&
+        isValidCaseStudy(incoming(), caseId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(caseId) &&
+        isValidCaseStudy(incoming(), caseId) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (incoming().responsesCount == existing().responsesCount + 1 &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['responsesCount', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(caseId);
+
+      // 6. Paginated Case Study Responses Subcollection
+      match /responses/{responseId} {
+        allow get: if isSignedIn() && isValidId(caseId) && isValidId(responseId) &&
+          exists(/databases/$(database)/documents/caseStudies/$(caseId));
+        allow list: if isSignedIn() && existing().caseId == caseId;
+        allow create: if isVerified() && isValidId(caseId) && isValidId(responseId) &&
+          isValidCaseResponse(incoming(), caseId, responseId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/caseStudies/$(caseId));
+        allow update: if isVerified() && isValidId(caseId) && isValidId(responseId) &&
+          isValidCaseResponse(incoming(), caseId, responseId) &&
+          incoming().id == existing().id &&
+          incoming().caseId == existing().caseId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isOwner(existing().authorId) && incoming().diff(existing()).affectedKeys().hasOnly(['perspective', 'analysisText', 'updatedAt'])) ||
+            isAdmin()
+          ) &&
+          exists(/databases/$(database)/documents/caseStudies/$(caseId));
+        allow delete: if isAdmin() && isValidId(caseId) && isValidId(responseId);
+      }
+    }
+
+    // 7. Student Progress Collection (Bundled Progress, Quiz Scores & Assignment Submissions)
+    match /studentProgress/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedTeacher());
+      allow create: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin()) &&
+        isValidStudentProgress(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) &&
+        isValidStudentProgress(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'studentName', 'studentKelas', 'completedChapterIds',
+            'quizScores', 'assignments', 'averageQuizScore', 'completedCount', 'updatedAt'
+          ])) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

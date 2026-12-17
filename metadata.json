@@ -1,0 +1,6 @@
+{
+  "name": "SosioLearn LMS",
+  "description": "LMS Sosiologi hemat kuota Firebase dengan teknik Document Bundling, Smart Embed YouTube/Drive/Canva, glosarium interaktif, pojok studi kasus, dan auto-grading kuis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
